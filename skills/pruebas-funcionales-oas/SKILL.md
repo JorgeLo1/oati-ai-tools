@@ -79,6 +79,13 @@ Los MF se prueban dentro del **root** (`auditoria_plan_mejoramiento_root_mf` en 
 2. Comprueba qué está arriba (`curl -s -o /dev/null -w '%{http_code}' <url>`). Lo que falte, pídeselo al usuario o levántalo en segundo plano con su confirmación (`pnpm start` en cada repo, con el Node del repo).
 3. Revisa a qué APIs apunta el `environment.ts` local del MF. Si apunta a `localhost` y no hay CRUD/MID locales, el usuario decide: levantarlos o apuntar a las APIs de pruebas (VPN). Un cambio local del `environment` **no entra en ningún commit**. Si apunta a pruebas compartido, aplica la regla de datos del Paso 5.
 
+**Receta contra el CRUD de la intranet (VPN), validada en SISIFO #971.** Los escenarios con mocks y esperas (`page.route`, `waitForResponse`) y los helpers de API asumen las rutas del gateway (`…/plan_anual_auditoria_mid/v1/…`, `…/plan_anual_auditoria_crud/v1/…`), que en local no existen. Para correr MID y MF locales sin tocar el ambiente desplegado:
+- MID local sin editar su `.env`: `PORT=8081 PLAN_AUDITORIA_CRUD_SERVICE=https://pruebasapi.intranetoas.udistrital.edu.co/plan_anual_auditoria_crud/ npx nest start` (Node del repo).
+- Un proxy de Node en el puerto `8082` (en el scratchpad, no en el repo) que quite el prefijo `/plan_anual_auditoria_mid/v1` hacia `127.0.0.1:8081`, reenvíe `/plan_anual_auditoria_crud/v1` al CRUD de la intranet (sin `/v1`) y responda CORS.
+- `environment.ts` del MF (solo en la copia local; al terminar, `git checkout -- src/environments/environment.ts`): el MID y el CRUD apuntan a `http://localhost:8082/plan_anual_auditoria_mid/v1/` y `…/plan_anual_auditoria_crud/v1/`.
+- Los helpers que llaman al CRUD directo (`foro-api.ts`, semillas, limpieza) leen `E2E_CRUD_URL` (por defecto `http://localhost:8080`): exportarla con la URL del proxy.
+- Para ver qué rutas usó un escenario que pasó, corre con `--trace on` y cuenta las llamadas en `trace.zip` → `*.network`: el MID no registra las peticiones exitosas.
+
 ## Paso 3 — Sesión del login institucional (OIDC)
 
 El login es OIDC implícito contra WSO2 (`autenticacion.portaloas.udistrital.edu.co`). El `core-mf` guarda `access_token`, `id_token`, `expires_at`, `menu` y `persona_id` en el `localStorage` del root.
@@ -89,6 +96,10 @@ El login es OIDC implícito contra WSO2 (`autenticacion.portaloas.udistrital.edu
 - El core-mf cierra la sesión al cargar si el token venció (`expires_at`) o si pasaron **15 min 30 s sin actividad** (`core_last_activity`, que solo se actualiza con teclado o mouse). El `global-setup` reutiliza la sesión guardada solo si pasaría esas dos reglas con margen; si no, login nuevo. Validar abriendo el root no sirve: el core-mf no renueva la actividad al cargar.
 - Cada escenario que pasa guarda el estado del navegador (la app ya actualizó su actividad con los clics): la sesión sigue fresca para el siguiente.
 - Si a mitad de corrida la página navega hacia WSO2 (logout o login, aunque sea solo una redirección `/oidc/logout`), el fixture `vigilarSesion` cierra la página (falla rápido), renueva la sesión con `login.mjs`, deja la marca `.auth/<rol>.renovada` y el escenario se reintenta **una vez** (`retries: 1` por proyecto). Sin la marca, el reintento falla de inmediato: una falla real nunca se repite. Las llamadas a las APIs por el gateway (mismo host) no cuentan: solo las navegaciones.
+
+**Casos de login que ya se han visto:**
+- **Rol sin `persona_id`** (p. ej. la cuenta `secretario` de SISIFO, sin tercero): el login se queda esperando y el proyecto de ese rol falla por timeout. No crees el tercero por tu cuenta: corre sin ese rol vaciando sus variables solo en ese comando (`E2E_SECRETARIO_USER= E2E_SECRETARIO_PASS= npx playwright test …`; el marco lo omite con «sin usuario de prueba») y avisa al usuario.
+- **Cierre de sesión por inactividad en escenarios con `comoRol`**: mientras otro rol siembra datos, la página del rol principal queda inactiva y el core-mf avisa «Su sesión se cerrará…». El marco solo repite el escenario si el proyecto tiene reintentos: con `retries: 0` en `playwright.config.ts`, corre estos escenarios con `--retries=1`. Una falla que no fue de sesión no se repite.
 
 Reglas:
 1. **Los valores de `.env.e2e` nunca se leen, muestran ni copian** (ni en el chat, ni en logs, ni en el informe). Nunca los pases por `playwright-cli fill` ni los escribas en un spec.
@@ -145,6 +156,11 @@ Con login manual no hay renovación automática: si el escenario termina en WSO2
   5. **Correos**: interceptados (responder OK y adjuntar el payload). Firma y gestor documental reales si el usuario lo decide.
   6. **Después de cada corrida, verifica por API** que no quedó nada activo (script de solo lectura) y reporta el resultado. Lo que no se pudo borrar (documentos en Nuxeo, registros sin borrado lógico) se informa.
   7. **De a un `@escritura` a la vez**: comparten datos. Si detienes una corrida a mitad, la limpieza no corre: verifica y limpia a mano (con confirmación).
+- **Limpieza física de una vigencia de E2E (opcional, con confirmación explícita).** La limpieza de los escenarios es lógica (`activo:false`): con las corridas la vigencia dedicada se llena de registros inactivos, y escenarios que buscan su fila en una tabla paginada (p. ej. «Sin Titulo») dejan de encontrarla. Para vaciarla, `scripts/limpiar_vigencia_e2e.py` lanza `scripts/eliminar_auditorias_mongo.py` con la conexión tomada del `.env` del CRUD (nunca se imprime):
+  1. **Simulación primero** (no modifica nada): `python3 scripts/limpiar_vigencia_e2e.py --vigencias <vigencia_id>`. Requiere `pymongo` en un venv del scratchpad.
+  2. **Verifica el alcance en solo lectura**: que todas las auditorías hijas y los planes tengan esa `vigencia_id`, qué padres no llevan el marcador y qué datos activos de otros (semillas `SEMILLA-E2E`, regenerables con su spec) caerían. El script borra por vigencia sin distinguir marcador, y deja fuera lo que no cuelga de un padre de la vigencia (auditorías con `auditoria_padre_id` nulo) y las colecciones que no lista (p. ej. `hallazgo`).
+  3. **Muestra los conteos y espera la confirmación del usuario**; luego `--ejecutar`, sin escenarios corriendo en esa vigencia. Si el sistema de permisos bloquea el borrado, no lo rodees: que lo corra el usuario.
+  4. Vuelve a correr la simulación (debe dar 0) y lista lo que queda en otras vigencias. La vigencia de E2E de SISIFO es el año 2010 (`vigencia_id` 6619, base `auditoria`).
 - **Ciclos entre roles** (aprobaciones): un solo escenario con un `test.step` por rol, usando `comoRol('<rol>')`, que abre otra página con la sesión de ese rol. Los pasos comunes (crear, enviar, aprobar, rechazar) van en un helper del módulo (`tests/<modulo>/ciclo.ts`) que reutilizan varios escenarios, con una página por rol.
 - **`@simulado`**: para un estado de pantalla que no existe en los datos (p. ej. "sin calificaciones"), `simularGet('<patrón>', (data) => …)` reescribe el `Data` de la respuesta GET sin escribir en el backend. No prueba el backend: el escenario lo dice con la etiqueta.
 - Los escenarios no dependen del orden ni de datos creados por otro. Los datos semilla (vigencia, entidad) van en el plan y se pueden cambiar por variable (`E2E_<DATO>`), con un mensaje claro si no existen.
@@ -176,6 +192,11 @@ npm run test:pruebas                       # lo mismo contra el ambiente de prue
   - **Ambiente**: 502/503/504 del gateway, APIs lentas. No agregues reintentos que lo oculten; repite solo ese escenario y repórtalo si sigue.
   - **Test**: espera, locator o dato del propio escenario. Se corrige.
   - **Aplicación**: el MF no hace lo que dice el criterio.
+- **Cambios de rutas del MID**: al renombrar rutas, busca en `e2e/` los mocks y filtros escritos con regex (`page.route(/\/ejecutor-dependencia\/…/)`, `waitForResponse`, constantes `GET_*`): con las barras escapadas el análisis de impacto no los detecta y el escenario falla por una ruta vieja. Revisa también los page objects.
+- **Procesos y carpetas de la corrida**:
+  - No uses `pkill -f "playwright test …"` desde la misma shell (el patrón coincide con tu propio comando y la mata, código 144): usa `pgrep -f "[p]laywright test …"` o mata por PID.
+  - Una carpeta sin versionar dentro de `e2e/tests/` (capturas sueltas) rompe `playwright test --list`: sácala a otro lado.
+  - Un `@escritura` puede fallar solo en la limpieza (timeout de 60 s del CRUD) aunque el cuerpo haya pasado: repite ese escenario y comprueba que no queden datos activos con el marcador `E2E-AAAAMMDD-*`.
 - **Antes de reportar un hallazgo de la aplicación, valida que no es del test**:
   1. Revisa el código del MF, y del CRUD/MID si aplica.
   2. Reprodúcelo fuera del escenario: un escenario temporal `@lectura` con esperas largas (luego bórralo), o lecturas por API.

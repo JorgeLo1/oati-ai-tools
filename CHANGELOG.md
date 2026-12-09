@@ -2,6 +2,15 @@
 
 Formato: versión (SemVer, la de `.claude-plugin/plugin.json`) · fecha · cambios.
 
+## 1.15.3 · 2026-12-09
+
+- **`/pruebas-funcionales-oas` recoge lo aprendido validando SISIFO #971.**
+  - Receta para correr MID y MF locales contra el CRUD de la intranet con un proxy que reproduce los prefijos del gateway, `E2E_CRUD_URL` para los helpers y `--trace on` para contar las rutas usadas.
+  - Casos de login: rol sin `persona_id` (correr sin él) y cierre de sesión por inactividad en escenarios con `comoRol` (`--retries=1`).
+  - Clasificación de fallas: mocks y filtros con la ruta vieja tras renombrar rutas, `pkill` que mata la propia shell, carpetas sueltas en `e2e/tests/` y fallos solo de limpieza.
+  - Limpieza física opcional de la vigencia de E2E, con simulación, verificación del alcance y confirmación.
+- **Scripts nuevos:** `scripts/eliminar_auditorias_mongo.py` (borra por vigencia; simula por defecto) y `scripts/limpiar_vigencia_e2e.py` (lo lanza con la conexión del `.env` del CRUD, sin imprimirla).
+
 ## 1.15.2 · 2026-11-23
 
 - **`/doc-issue-oas` publica el comentario con las capturas.** Las guarda en `~/docs-issues/capturas-<N>/`, las referencia en el Markdown con `![alt](./capturas-<N>/archivo.png)` y publica desde `~/docs-issues` con `gh issue comment <N> --body-file … --attach <imagen>` (una vez por imagen, hasta 50). `gh` (2.100 o superior) sube cada imagen y reescribe la referencia a su URL. La skill avisa que las capturas pueden traer datos reales del ambiente de pruebas.

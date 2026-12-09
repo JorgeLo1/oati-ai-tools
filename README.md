@@ -159,6 +159,7 @@ Además, en el MF: entradas en `.gitignore` y exclusión de `e2e/` en Jest y en 
 - Cuentas **dedicadas** del ambiente de pruebas, una por rol; nunca personales ni de producción.
 - Mismas variables en todos los MF, en `e2e/.env.e2e`: `E2E_BASE_URL`, `E2E_<ROL>_USER`, `E2E_<ROL>_PASS` (`jefe-dependencia` ↔ `E2E_JEFE_DEPENDENCIA_*`). La variable dice el rol real de la cuenta.
 - `e2e/.env.e2e` lo crea y llena cada persona (los guardianes no dejan a la IA escribirlo) y la IA nunca lee sus valores. En Drone, las mismas variables como secrets.
+- Un rol cuya cuenta no tiene `persona_id` (p. ej. `secretario` en SISIFO) no completa el login: se corre sin él vaciando sus variables solo en ese comando (`E2E_SECRETARIO_USER= E2E_SECRETARIO_PASS= npx playwright test …`). Los escenarios con `comoRol` pueden perder la sesión del rol principal por inactividad mientras otro rol siembra datos: si `playwright.config.ts` trae `retries: 0`, córrelos con `--retries=1`.
 - El login lo hace `core/global-setup.ts` una vez por rol y reutiliza la sesión mientras siga vigente: sin traza ni video (grabarían la contraseña) y sin reintentos (WSO2 bloquea la cuenta tras varios fallos). Un rol sin usuario se omite. Si no hay usuario para un rol, la persona inicia sesión a mano y la sesión se guarda.
 
 ### Etiquetas
@@ -182,6 +183,8 @@ E2E_BASE_URL=<url de pruebas> npm run test:lectura   # funcionamiento, contra el
 npm run report                             # reporte HTML con capturas (última corrida)
 ```
 
+**Contra el CRUD de la intranet con MID y MF locales** (VPN): los escenarios con mocks y los helpers de API asumen las rutas del gateway (`…/plan_anual_auditoria_mid/v1/…`, `…/plan_anual_auditoria_crud/v1/…`), que en local no existen. Se levanta el MID local con `PLAN_AUDITORIA_CRUD_SERVICE` apuntando a la intranet, un proxy local (puerto `8082`, en el scratchpad) que reproduce esos prefijos y un `environment.ts` del MF apuntado al proxy **solo en la copia local** (no se commitea). Los helpers que llaman al CRUD directo leen `E2E_CRUD_URL`. La receta completa está en el Paso 2 de la skill. Con `--trace on` se ven en la traza las rutas que usó un escenario que pasó.
+
 Resultados: consola (✓/✘), `e2e/playwright-report/` (reporte) y `e2e/test-results/` (trazas de los que fallan: `npx playwright show-trace …`). Las trazas y el reporte contienen la sesión de la cuenta de prueba: sólo dentro del equipo.
 
 ### Varios en el mismo módulo
@@ -198,6 +201,10 @@ Resultados: consola (✓/✘), `e2e/playwright-report/` (reporte) y `e2e/test-re
 ### Evidencias
 
 Cada escenario adjunta la captura del criterio que verifica. La skill deja el informe en `.claude/docs/pruebas/<rama>.md`, que usan `/oas:doc-issue-oas` (sección "Pruebas realizadas") y `/oas:seguridad-oas`.
+
+### Limpieza de la vigencia de E2E (opcional)
+
+La limpieza de los escenarios es lógica (`activo:false`), así que la vigencia dedicada acumula registros inactivos. Para vaciarla, con confirmación del usuario: `python3 scripts/limpiar_vigencia_e2e.py --vigencias <vigencia_id>` simula (no modifica nada) usando la conexión del `.env` del CRUD, que nunca se imprime; solo con `--ejecutar` elimina, y no debe haber escenarios corriendo en esa vigencia. Antes de ejecutar se verifica en solo lectura qué cae (semillas y datos activos de otros incluidos). Requiere `pymongo` en un venv fuera del repo. El detalle va en el Paso 5 de la skill.
 
 ### Drone y funcionamiento (pendiente de autorización)
 
@@ -280,7 +287,7 @@ AGENTS.md         reglas del equipo (fuente única; CLAUDE.md de la plantilla la
 PORTAR.md         instrucciones para portar a otras IAs
 skills/ agents/   skills y agentes (formato abierto SKILL.md)
 hooks/hooks.json  hooks del plugin de Claude Code
-scripts/          guardianes y avisos (Python, sin dependencias) + tests/run_casos.py
+scripts/          guardianes y avisos (Python, sin dependencias) + tests/run_casos.py; limpiar_vigencia_e2e.py y eliminar_auditorias_mongo.py (limpieza opcional de la vigencia de E2E, requieren pymongo)
 git-hooks/        hooks de git del equipo + tests/test_git_hooks.sh
 spec/             contratos.md (R0–R13, A1–A3, H1–H2) y casos.json (casos de aceptación)
 plantillas/       CLAUDE.md para la carpeta udistrital y e2e/ (marco de pruebas Playwright)
