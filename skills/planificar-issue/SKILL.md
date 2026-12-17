@@ -23,6 +23,7 @@ Ninguna línea de código antes de que la especificación y el plan estén **apr
 | 3 | `/endpoint-oas` (modo diseñar) | Rutas nuevas o cambiadas, **dentro de la especificación** |
 | 3 | `/crud-oas` (§1 Modelado, §3) | Colecciones/campos/índices y datos existentes, **dentro de la especificación** |
 | 3 | `/mid-oas` (§1, §4, §5) | Servicios del MID: capas, concurrencia, escrituras en varios pasos |
+| 3 | `/deuda-tecnica-oas` | Pantallas con listas, tablas o carga de archivos: volumen, estados y uso real; sus hallazgos aprobados van a Alcance/Plan o a Fuera de alcance |
 | 3–4 | `/pruebas-funcionales-oas` (Paso 0, 4, 5) | Escenarios e2e nuevos y existentes afectados, en MF con interfaz |
 | 5 | `/crud-oas`, `/mid-oas`, `/endpoint-oas`, `/pruebas-funcionales-oas` | Implementar cada tarea con las reglas de su skill |
 | 5 | agente `impacto-e2e` (`ORIGEN: propio`) | Al terminar las tareas de interfaz de un MF con `e2e/`: qué page objects, escenarios y planes propios quedan rotos o sin cobertura |
@@ -119,6 +120,7 @@ actualizado: AAAA-MM-DD
 - Colecciones/tablas o campos → invoca `/crud-oas` y aplica **sólo** §1 (Modelado) y §3 (modificar existente); van a "Diseño técnico → Modelo de datos".
 - Lógica en el MID → invoca `/mid-oas` y aplica §1, §4 y §5; va a "Diseño técnico → MID".
 - Issue con interfaz en un MF → invoca `/pruebas-funcionales-oas` y aplica el Paso 0 y las reglas de los Pasos 4 y 5; va a "Pruebas E2E": qué criterios se automatizan (escenarios nuevos, con rol y `@lectura`/`@escritura`/`@simulado`), qué escenarios o page objects existentes se ajustan porque cambia la pantalla, los datos semilla, y si hay que crear `e2e/` en el MF. Lo que no se automatiza (p. ej. escrituras sin limpieza posible) va a "Fuera de alcance" con su motivo.
+- Issue con listas, tablas o carga de archivos en un MF → invoca `/deuda-tecnica-oas` (alcance: la issue) antes de cerrar el diseño; los hallazgos que el usuario apruebe entran a Alcance y al plan, el resto a «Fuera de alcance».
 - Si alguna regla de esas skills genera una decisión de negocio, pregúntala (formato de la Fase 2).
 
 Escribe el archivo (`estado: borrador`):
@@ -179,6 +181,7 @@ Completa "Plan de tareas":
 ### Cierre
 - [ ] Impacto e2e revisado con el agente `impacto-e2e` (`ORIGEN: propio`) y sus propuestas aplicadas o descartadas con el usuario (MF con `e2e/`)
 - [ ] Todos los escenarios e2e del módulo en verde (`npx playwright test --grep @<modulo>` desde `e2e/`; completas si cambió `e2e/core` o un page object compartido) e informe de /pruebas-funcionales-oas (si la issue tiene interfaz)
+- [ ] /deuda-tecnica-oas sobre el diff (si la issue tiene listas, tablas o cargas de archivos)
 - [ ] /seguridad-oas sobre el diff de cada repo (incluye la suite completa)
 - [ ] /commit-oas (mensajes de una sola línea; el detalle va en el texto del PR)
 - [ ] Endpoints nuevos en CRUD/MID: swagger en OpenAPI 2.0 generado y adjunto en el PR para el APIStore (o «ninguno»)

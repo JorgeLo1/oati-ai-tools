@@ -25,7 +25,7 @@ Lee completos, en este orden:
 1. [AGENTS.md](AGENTS.md) — reglas del equipo (lo que la IA debe hacer siempre).
 2. [spec/contratos.md](spec/contratos.md) — contrato de cada control (R0–R13), avisos (A1–A3) y hooks de git (H1–H2).
 3. [spec/casos.json](spec/casos.json) — casos de aceptación con la decisión esperada.
-4. `skills/*/SKILL.md` — las 11 skills (formato abierto de Agent Skills: carpeta con `SKILL.md`, cabecera YAML `name` + `description`).
+4. `skills/*/SKILL.md` — las 13 skills (formato abierto de Agent Skills: carpeta con `SKILL.md`, cabecera YAML `name` + `description`).
 5. `agents/contexto-proyecto.md`, `agents/impacto-e2e.md` y `agents/antecedentes-issue.md` — el agente de contexto, el de impacto en las pruebas e2e y el de antecedentes de una issue.
 6. `scripts/` — implementación de referencia (Python 3, sin dependencias externas): `skill-guard.py`, `git-guard.py`, `shell_cmd.py`, `contexto-proyecto.py`, `reglas-udistrital.py`, `oas_config.py`, `estado_repos.py` (lo usa `planificar-issue` para dejar los repos al día; es CLI, no hook). Su protocolo de entrada/salida es el de hooks de Claude Code (JSON por stdin; salida `hookSpecificOutput.permissionDecision` = `allow|ask|deny`, o `decision: block` en `Stop`).
 
@@ -53,7 +53,7 @@ Completa esta tabla para tu herramienta (es el núcleo del plan):
 | # | Componente | Contrato | Destino preferido | Si no existe el mecanismo |
 |---|---|---|---|---|
 | 1 | Reglas del equipo | `AGENTS.md` | Tu archivo de instrucciones **global**, con una sección que diga: "Cuando el directorio de trabajo esté dentro de `<UDISTRITAL>`, aplica las reglas de `<UDISTRITAL>/AGENTS.md`" y su contenido (o una referencia si tu herramienta importa archivos). No modifiques los repos para esto | — (siempre existe algún archivo de instrucciones) |
-| 2 | 11 skills | `skills/*/SKILL.md` | Formato nativo de skills, conservando nombre, descripción (es lo que dispara su uso automático) y cuerpo | Comandos/prompt files con el mismo nombre + una regla que liste cuándo usar cada uno (copia la columna "Para qué" de AGENTS.md §2) |
+| 2 | 13 skills | `skills/*/SKILL.md` | Formato nativo de skills, conservando nombre, descripción (es lo que dispara su uso automático) y cuerpo | Comandos/prompt files con el mismo nombre + una regla que liste cuándo usar cada uno (copia la columna "Para qué" de AGENTS.md §2) |
 | 3 | Agente `contexto-proyecto` | `agents/contexto-proyecto.md`, A3 | Subagente/modo con el mismo prompt (incluye la estructura por dominios y la verificación con `scripts/verificar_contexto.py`, que es Python independiente de la herramienta) | Skill/comando `contexto-proyecto` que el usuario o la IA ejecuta en el mismo hilo |
 | 3b | Agente `impacto-e2e` | `agents/impacto-e2e.md`, A4 | Subagente de sólo lectura con el mismo prompt, lanzado por el aviso de A2 y desde `code-review-oas`/`planificar-issue` | Skill/comando `impacto-e2e` que la IA ejecuta cuando el aviso de A2 lo pide |
 | 3c | Agente `antecedentes-issue` | `agents/antecedentes-issue.md`, A5 | Subagente de sólo lectura con el mismo prompt, lanzado por `planificar-issue` en la Fase 1 (necesita `gh` autenticado) | Paso de investigación dentro de `planificar-issue` con el mismo presupuesto |

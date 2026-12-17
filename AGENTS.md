@@ -30,6 +30,7 @@ Antes de proponer código, identifica el stack del repo y sigue el patrón de un
 | `code-review-oas` | Code review del PR de un compañero sin descargar sus cambios, con los lineamientos de las demás skills; informe local |
 | `release-oas` | Checklist de release y despliegue (versión, Swagger en OpenAPI 2.0 para WSO2, pasos por ambiente, rollback, tag, limpieza); no despliega ni publica |
 | `pruebas-funcionales-oas` | Pruebas funcionales y specs e2e de los MF con Playwright (sobre `playwright-cli`): stack local, sesión por rol, datos, evidencias |
+| `deuda-tecnica-oas` | Deuda técnica y de uso desde el usuario final: listas sin tope, endpoints sin medir con volumen, archivos, estados vacío/error, doble envío, accesibilidad y pantallas recargadas; reporta y propone tareas, no implementa |
 | agente `contexto-proyecto` | Genera/actualiza el contexto `.claude/docs/` del repo por módulos |
 | agente `antecedentes-issue` | Cómo se ha trabajado antes lo que pide una issue: issues del mismo tema o hito y sus avances, PR, especificaciones anteriores y `sisifo_documentacion`; sólo lectura |
 | agente `impacto-e2e` | Qué page objects y escenarios e2e de un MF rompe o deja sin cobertura un cambio (pull, PR o propio), con el cambio propuesto; sólo lectura |
@@ -61,6 +62,7 @@ En Claude Code, como plugin, se invocan con prefijo: `/oas:commit-oas`, agente `
 | Revisar el PR de otra persona | `code-review-oas` (sin checkout ni pull; no publica en GitHub) |
 | Preparar un release o un paso a pruebas/producción | `release-oas` (checklist; push, PR, tags y despliegues los hacen los responsables) |
 | Validar en el navegador los flujos de una issue con interfaz, o crear/actualizar specs e2e | `pruebas-funcionales-oas` (sobre `playwright-cli`) |
+| Diseñar o cerrar una pantalla con listas, tablas o carga de archivos | `deuda-tecnica-oas` (reporta; las tareas entran por `planificar-issue`) |
 | Se trajeron commits de otras personas con código | Correr las pruebas relacionadas con lo que llegó (lo indica el aviso de `contexto-proyecto`) y reportar |
 
 Una tarea que abarca varios repos aplica cada skill en el repo que corresponde.

@@ -2,6 +2,11 @@
 
 Formato: versión (SemVer, la de `.claude-plugin/plugin.json`) · fecha · cambios.
 
+## 1.16.0 · 2026-12-17
+
+- **Nueva skill `/deuda-tecnica-oas`**: revisa una pantalla, issue o diff pensando en el usuario final que la usará durante meses. Categorías: volumen y rendimiento (listas sin tope, búsqueda y filtros en el servidor, endpoints medidos con volumen, índices), archivos, estados de la interfaz, reglas y edición simultánea, presentación y accesibilidad, pruebas. Incluye cómo medir (solo lectura y local por defecto; sembrar solo con autorización), severidad con el estado «Por medir» y salida en `.claude/docs/deuda-tecnica/`. Reporta y propone tareas para la especificación; no implementa. Se apoya, de forma opcional, en `web-design-guidelines` (Vercel) y `accessibility` (Addy Osmani). Origen: SISIFO #980 (tabla de evidencias sin paginación, endpoint sin medir y «Ver» solo para PDF).
+- **`/planificar-issue`** la invoca en la Fase 3 (issues con listas, tablas o cargas) y la lista en el cierre.
+
 ## 1.15.3 · 2026-12-09
 
 - **`/pruebas-funcionales-oas` recoge lo aprendido validando SISIFO #971.**
